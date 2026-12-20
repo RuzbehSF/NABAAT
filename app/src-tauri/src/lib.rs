@@ -20,6 +20,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_random_fal,
+            commands::open_fal_spread,
+            commands::commit_fal_choice,
             commands::get_daily_ghazal,
             commands::get_ghazal,
             commands::search_ghazals,

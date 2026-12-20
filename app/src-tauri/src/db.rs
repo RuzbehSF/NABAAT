@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::normalize::normalize_persian;
 
 pub const TOTAL_GHAZALS: u32 = 495;
+const FAL_COOLDOWN_WINDOW: u32 = 30;
 const HAFEZ_DB_BYTES: &[u8] = include_bytes!("../assets/hafez.db");
 const CONTENT_DB_NAME: &str = "hafez_v1.db";
 const CONTENT_DB_TMP: &str = "hafez_v1.db.tmp";
@@ -26,15 +27,15 @@ pub struct GhazalSummary {
     pub id: u32,
     pub title: String,
     pub rhyme: Option<String>,
-    pub metre: Option<String>,
     pub is_bookmarked: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub matched_verse: Option<Verse>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GhazalDetail {
     pub id: u32,
     pub title: String,
-    pub metre: Option<String>,
     pub rhyme: Option<String>,
     pub tafsir_summary: Option<String>,
     pub inspiring_verse: Option<String>,
@@ -60,6 +61,29 @@ pub struct HistoryEntry {
 pub struct UserPreferences {
     pub theme: String,
     pub font_scale: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct FalEntropy {
+    pub interaction_mode: Option<String>,
+    pub duration_ms: Option<u64>,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub riffle_ticks: Option<u32>,
+    pub client_ts_ns: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct GhazalSpreadPreview {
+    pub id: u32,
+    pub title: String,
+    pub verses: Vec<Verse>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FalSpread {
+    pub right: GhazalSpreadPreview,
+    pub left: GhazalSpreadPreview,
 }
 
 impl Default for UserPreferences {
@@ -138,18 +162,98 @@ pub fn build_safe_fts_query(q: &str) -> Option<String> {
     }
 }
 
-fn random_ghazal_id() -> Result<u32, String> {
-    // Rejection sampling for uniform distribution across 1..=TOTAL_GHAZALS
-    let range = TOTAL_GHAZALS;
-    let limit = u32::MAX - (u32::MAX % range);
-    let mut buf = [0u8; 4];
+fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^ (x >> 31)
+}
+
+fn entropy_seed(entropy: Option<&FalEntropy>) -> u64 {
+    let now_nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let mut state = splitmix64(now_nanos as u64);
+    state = splitmix64(state ^ ((now_nanos >> 64) as u64));
+    if let Some(e) = entropy {
+        if let Some(mode) = &e.interaction_mode {
+            for chunk in mode.as_bytes().chunks(8) {
+                let mut word = [0u8; 8];
+                word[..chunk.len()].copy_from_slice(chunk);
+                state = splitmix64(state ^ u64::from_le_bytes(word));
+            }
+        }
+        state = splitmix64(state ^ e.duration_ms.unwrap_or(0));
+        state = splitmix64(state ^ e.x.unwrap_or(0.0).to_bits());
+        state = splitmix64(state ^ e.y.unwrap_or(0.0).to_bits());
+        state = splitmix64(state ^ (e.riffle_ticks.unwrap_or(0) as u64));
+        state = splitmix64(state ^ e.client_ts_ns.unwrap_or(0));
+    }
+    state
+}
+
+fn random_pool_index(pool_len: usize, entropy: Option<&FalEntropy>) -> Result<usize, String> {
+    if pool_len <= 1 {
+        return Ok(0);
+    }
+    let range = pool_len as u64;
+    let limit = u64::MAX - (u64::MAX % range);
+    let user_mix = entropy_seed(entropy);
+    let mut buf = [0u8; 8];
+    let mut attempt = 0u64;
     loop {
+        // Always read fresh OS CSPRNG bytes and re-mix on every retry
         getrandom::getrandom(&mut buf).map_err(|e| format!("RNG error: {e}"))?;
-        let val = u32::from_le_bytes(buf);
-        if val < limit {
-            return Ok((val % range) + 1);
+        let os_rand = u64::from_le_bytes(buf);
+        let mixed = os_rand ^ splitmix64(user_mix ^ attempt);
+        if mixed < limit {
+            return Ok((mixed % range) as usize);
+        }
+        attempt = attempt.wrapping_add(1);
+    }
+}
+
+pub fn next_spread_id(id: u32) -> u32 {
+    if id >= TOTAL_GHAZALS {
+        1
+    } else {
+        id + 1
+    }
+}
+
+fn find_matching_verse(conn: &Connection, ghazal_id: u32, tokens: &[String]) -> Option<Verse> {
+    if tokens.is_empty() {
+        return None;
+    }
+    let mut stmt = conn
+        .prepare(
+            "SELECT verse_number, hemistich_1, hemistich_2
+             FROM verses WHERE ghazal_id = ?1 ORDER BY verse_number ASC",
+        )
+        .ok()?;
+    let rows = stmt
+        .query_map(params![ghazal_id], |row| {
+            Ok(Verse {
+                verse_number: row.get(0)?,
+                hemistich_1: row.get(1)?,
+                hemistich_2: row.get(2)?,
+            })
+        })
+        .ok()?;
+
+    let mut partial: Option<Verse> = None;
+    for item in rows {
+        let Ok(v) = item else { continue };
+        let hay = normalize_persian(&format!("{} {}", v.hemistich_1, v.hemistich_2));
+        if tokens.iter().all(|tok| hay.contains(tok.as_str())) {
+            return Some(v);
+        }
+        if partial.is_none() && tokens.iter().any(|tok| hay.contains(tok.as_str())) {
+            partial = Some(v);
         }
     }
+    partial
 }
 
 fn final_rhyme_char(rhyme: Option<&str>) -> Option<String> {
@@ -239,7 +343,7 @@ impl DbState {
     fn get_summary(&self, id: u32, bookmarks: &HashSet<u32>) -> Result<GhazalSummary, String> {
         self.content
             .query_row(
-                "SELECT id, title, rhyme, metre FROM ghazals WHERE id = ?1",
+                "SELECT id, title, rhyme FROM ghazals WHERE id = ?1",
                 params![id],
                 |row| {
                     let gid: u32 = row.get(0)?;
@@ -247,8 +351,8 @@ impl DbState {
                         id: gid,
                         title: row.get(1)?,
                         rhyme: row.get(2)?,
-                        metre: row.get(3)?,
                         is_bookmarked: bookmarks.contains(&gid),
+                        matched_verse: None,
                     })
                 },
             )
@@ -260,7 +364,7 @@ impl DbState {
         let mut detail = self
             .content
             .query_row(
-                "SELECT id, title, metre, rhyme, tafsir_summary, inspiring_verse,
+                "SELECT id, title, rhyme, tafsir_summary, inspiring_verse,
                         inspiring_explanation, practical_guide, emotional_message,
                         spiritual_message, final_result
                  FROM ghazals WHERE id = ?1",
@@ -269,15 +373,14 @@ impl DbState {
                     Ok(GhazalDetail {
                         id: row.get(0)?,
                         title: row.get(1)?,
-                        metre: row.get(2)?,
-                        rhyme: row.get(3)?,
-                        tafsir_summary: row.get(4)?,
-                        inspiring_verse: row.get(5)?,
-                        inspiring_explanation: row.get(6)?,
-                        practical_guide: row.get(7)?,
-                        emotional_message: row.get(8)?,
-                        spiritual_message: row.get(9)?,
-                        final_result: row.get(10)?,
+                        rhyme: row.get(2)?,
+                        tafsir_summary: row.get(3)?,
+                        inspiring_verse: row.get(4)?,
+                        inspiring_explanation: row.get(5)?,
+                        practical_guide: row.get(6)?,
+                        emotional_message: row.get(7)?,
+                        spiritual_message: row.get(8)?,
+                        final_result: row.get(9)?,
                         verses: Vec::new(),
                         is_bookmarked,
                     })
@@ -307,8 +410,104 @@ impl DbState {
         Ok(detail)
     }
 
-    pub fn get_random_fal(&self, record_history: bool) -> Result<GhazalDetail, String> {
-        let id = random_ghazal_id()?;
+    fn recent_fal_ids(&self, limit: u32) -> HashSet<u32> {
+        let mut set = HashSet::new();
+        let Ok(mut stmt) = self
+            .user
+            .prepare("SELECT ghazal_id FROM fal_history ORDER BY id DESC LIMIT ?1")
+        else {
+            return set;
+        };
+        let Ok(rows) = stmt.query_map(params![limit], |row| row.get::<_, u32>(0)) else {
+            return set;
+        };
+        for id in rows.flatten() {
+            set.insert(id);
+        }
+        set
+    }
+
+    fn eligible_fal_pool(&self) -> Vec<u32> {
+        let recent = self.recent_fal_ids(FAL_COOLDOWN_WINDOW);
+        let pool: Vec<u32> = (1..=TOTAL_GHAZALS)
+            .filter(|id| !recent.contains(id))
+            .collect();
+        if pool.is_empty() {
+            (1..=TOTAL_GHAZALS).collect()
+        } else {
+            pool
+        }
+    }
+
+    fn get_spread_preview(&self, id: u32) -> Result<GhazalSpreadPreview, String> {
+        let mut preview = self
+            .content
+            .query_row(
+                "SELECT id, title FROM ghazals WHERE id = ?1",
+                params![id],
+                |row| {
+                    Ok(GhazalSpreadPreview {
+                        id: row.get(0)?,
+                        title: row.get(1)?,
+                        verses: Vec::new(),
+                    })
+                },
+            )
+            .map_err(|e| format!("ghazal {id} not found: {e}"))?;
+
+        let mut stmt = self
+            .content
+            .prepare(
+                "SELECT verse_number, hemistich_1, hemistich_2
+                 FROM verses WHERE ghazal_id = ?1 ORDER BY verse_number ASC",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![id], |row| {
+                Ok(Verse {
+                    verse_number: row.get(0)?,
+                    hemistich_1: row.get(1)?,
+                    hemistich_2: row.get(2)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        for v in rows {
+            preview.verses.push(v.map_err(|e| e.to_string())?);
+        }
+        Ok(preview)
+    }
+
+    pub fn open_fal_spread(&self, entropy: Option<&FalEntropy>) -> Result<FalSpread, String> {
+        let pool = self.eligible_fal_pool();
+        let idx = random_pool_index(pool.len(), entropy)?;
+        let right_id = pool[idx];
+        let left_id = next_spread_id(right_id);
+        let right = self.get_spread_preview(right_id)?;
+        let left = self.get_spread_preview(left_id)?;
+        Ok(FalSpread { right, left })
+    }
+
+    pub fn commit_fal_choice(&self, chosen_id: u32) -> Result<GhazalDetail, String> {
+        if !(1..=TOTAL_GHAZALS).contains(&chosen_id) {
+            return Err(format!("invalid ghazal id: {chosen_id}"));
+        }
+        self.user
+            .execute(
+                "INSERT INTO fal_history (ghazal_id, created_at) VALUES (?1, ?2)",
+                params![chosen_id, now_unix_secs()],
+            )
+            .map_err(|e| e.to_string())?;
+        self.get_ghazal(chosen_id)
+    }
+
+    pub fn get_random_fal(
+        &self,
+        record_history: bool,
+        entropy: Option<&FalEntropy>,
+    ) -> Result<GhazalDetail, String> {
+        let pool = self.eligible_fal_pool();
+        let idx = random_pool_index(pool.len(), entropy)?;
+        let id = pool[idx];
         if record_history {
             self.user
                 .execute(
@@ -368,11 +567,11 @@ impl DbState {
         }
 
         // 2. Query content DB (FTS5 if query has search tokens, else browse ordered by ID)
-        if let Some(fts) = fts_query {
+        if let Some(ref fts) = fts_query {
             let mut stmt = self
                 .content
                 .prepare(
-                    "SELECT g.id, g.title, g.rhyme, g.metre
+                    "SELECT g.id, g.title, g.rhyme
                      FROM ghazals_fts f
                      JOIN ghazals g ON g.id = f.rowid
                      WHERE ghazals_fts MATCH ?1
@@ -386,8 +585,8 @@ impl DbState {
                         id: gid,
                         title: row.get(1)?,
                         rhyme: row.get(2)?,
-                        metre: row.get(3)?,
                         is_bookmarked: bookmarks.contains(&gid),
+                        matched_verse: None,
                     })
                 })
                 .map_err(|e| e.to_string())?;
@@ -410,7 +609,7 @@ impl DbState {
         } else if exact_id.is_none() && query.trim().is_empty() {
             let mut stmt = self
                 .content
-                .prepare("SELECT id, title, rhyme, metre FROM ghazals ORDER BY id ASC")
+                .prepare("SELECT id, title, rhyme FROM ghazals ORDER BY id ASC")
                 .map_err(|e| e.to_string())?;
             let rows = stmt
                 .query_map([], |row| {
@@ -419,8 +618,8 @@ impl DbState {
                         id: gid,
                         title: row.get(1)?,
                         rhyme: row.get(2)?,
-                        metre: row.get(3)?,
                         is_bookmarked: bookmarks.contains(&gid),
+                        matched_verse: None,
                     })
                 })
                 .map_err(|e| e.to_string())?;
@@ -438,11 +637,31 @@ impl DbState {
             }
         }
 
-        Ok(all_matches
+        let mut page: Vec<GhazalSummary> = all_matches
             .into_iter()
             .skip(effective_offset)
             .take(effective_limit)
-            .collect())
+            .collect();
+
+        if fts_query.is_some() {
+            let norm_q = normalize_persian(query);
+            let tokens: Vec<String> = norm_q
+                .split_whitespace()
+                .map(|raw| raw.chars().filter(|c| c.is_alphanumeric()).collect::<String>())
+                .filter(|s| !s.is_empty())
+                .filter(|s| !matches!(s.to_ascii_uppercase().as_str(), "AND" | "OR" | "NOT" | "NEAR"))
+                .collect();
+            if !tokens.is_empty() {
+                for item in &mut page {
+                    if exact_id == Some(item.id) {
+                        continue;
+                    }
+                    item.matched_verse = find_matching_verse(&self.content, item.id, &tokens);
+                }
+            }
+        }
+
+        Ok(page)
     }
 
     pub fn list_rhyme_letters(&self) -> Result<Vec<String>, String> {
@@ -690,9 +909,9 @@ mod tests {
         assert!(db.search_ghazals("", None, true, 50, 0).unwrap().is_empty());
 
         // History
-        let _ = db.get_random_fal(true).unwrap();
-        let _ = db.get_random_fal(true).unwrap();
-        let _ = db.get_random_fal(false).unwrap();
+        let _ = db.get_random_fal(true, None).unwrap();
+        let _ = db.get_random_fal(true, None).unwrap();
+        let _ = db.get_random_fal(false, None).unwrap();
         let hist = db.get_history(10).unwrap();
         assert_eq!(hist.len(), 2);
         db.clear_history().unwrap();
@@ -710,6 +929,98 @@ mod tests {
         let updated = db.get_preferences().unwrap();
         assert_eq!(updated.theme, "light");
         assert!((updated.font_scale - 1.25).abs() < 0.01);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cooldown_30_prevents_repeats_across_30_commits() {
+        let dir = temp_test_dir("cooldown30");
+        let db = DbState::open_in_dir(&dir).unwrap();
+
+        let mut seen = HashSet::new();
+        for _ in 0..30 {
+            let spread = db.open_fal_spread(None).unwrap();
+            let detail = db.commit_fal_choice(spread.right.id).unwrap();
+            assert!(
+                seen.insert(detail.id),
+                "ghazal {} repeated inside cooldown window of 30",
+                detail.id
+            );
+        }
+
+        assert_eq!(seen.len(), 30);
+        assert_eq!(db.get_history(50).unwrap().len(), 30);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn open_fal_spread_parity_wrap_and_no_history() {
+        let dir = temp_test_dir("spread");
+        let db = DbState::open_in_dir(&dir).unwrap();
+
+        for _ in 0..40 {
+            let spread = db.open_fal_spread(None).unwrap();
+            assert_eq!(spread.left.id, (spread.right.id % TOTAL_GHAZALS) + 1);
+            assert!(!spread.right.verses.is_empty());
+            assert!(!spread.left.verses.is_empty());
+        }
+        assert!(
+            db.get_history(10).unwrap().is_empty(),
+            "open_fal_spread must not record history before choice commit"
+        );
+
+        assert_eq!(next_spread_id(495), 1);
+        let p495 = db.get_spread_preview(495).unwrap();
+        let p1 = db.get_spread_preview(1).unwrap();
+        assert_eq!(p495.id, 495);
+        assert_eq!(p1.id, 1);
+        assert!(!p495.verses.is_empty());
+        assert!(!p1.verses.is_empty());
+
+        let committed = db.commit_fal_choice(495).unwrap();
+        assert_eq!(committed.id, 495);
+        assert_eq!(db.get_history(10).unwrap().len(), 1);
+        assert!(db.commit_fal_choice(0).is_err());
+        assert!(db.commit_fal_choice(496).is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn entropy_mixing_handles_extreme_and_missing_values() {
+        let dir = temp_test_dir("entropy");
+        let db = DbState::open_in_dir(&dir).unwrap();
+
+        let cases = vec![
+            None,
+            Some(FalEntropy::default()),
+            Some(FalEntropy {
+                interaction_mode: Some(String::new()),
+                duration_ms: Some(0),
+                x: Some(f64::NAN),
+                y: Some(f64::INFINITY),
+                riffle_ticks: Some(0),
+                client_ts_ns: Some(0),
+            }),
+            Some(FalEntropy {
+                interaction_mode: Some("riffle_long_mode_identifier_1234567890".repeat(3)),
+                duration_ms: Some(u64::MAX),
+                x: Some(f64::NEG_INFINITY),
+                y: Some(f64::NAN),
+                riffle_ticks: Some(u32::MAX),
+                client_ts_ns: Some(u64::MAX),
+            }),
+        ];
+
+        for ent in &cases {
+            let spread = db.open_fal_spread(ent.as_ref()).unwrap();
+            assert!((1..=TOTAL_GHAZALS).contains(&spread.right.id));
+            assert!((1..=TOTAL_GHAZALS).contains(&spread.left.id));
+            let random = db.get_random_fal(false, ent.as_ref()).unwrap();
+            assert!((1..=TOTAL_GHAZALS).contains(&random.id));
+        }
 
         let _ = std::fs::remove_dir_all(&dir);
     }

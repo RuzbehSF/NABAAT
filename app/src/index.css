@@ -2,47 +2,64 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #0E0E11;
-  --bg-surface: #17171B;
-  --bg-elevated: #202026;
-  --border-gold: rgba(208, 173, 107, 0.28);
-  --border-subtle: rgba(242, 239, 233, 0.08);
+  --bg-canvas: #131210;
+  --bg-surface: #1A1815;
+  --bg-elevated: #23201C;
+  --border-subtle: rgba(241, 236, 226, 0.08);
+  --border-gold: rgba(201, 164, 92, 0.28);
   --accent-gold: #C9A45C;
-  --accent-gold-soft: rgba(201, 164, 92, 0.14);
-  --accent-gold-text: #14120E;
-  --text-primary: #F2EFE9;
-  --text-secondary: #A19B90;
+  --accent-gold-fill: #C9A45C;
+  --accent-gold-gradient: linear-gradient(155deg, #D9B873 0%, #C29A4E 100%);
+  --accent-gold-soft: rgba(201, 164, 92, 0.12);
+  --accent-gold-text: #161410;
+  --text-primary: #F1ECE2;
+  --text-secondary: #ABA498;
+  --text-muted: #8E877B;
   --danger: #D96B6B;
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-card: none;
 
-  /* Unified Motion Tokens */
+  /* Font Pairing */
+  --font-ui: "Estedad", system-ui, -apple-system, sans-serif;
+  --font-poetry: "Noto Naskh Arabic", "Estedad", serif;
+
+  /* Unified Motion Tokens (single calm deceleration curve) */
   --dur-micro: 140ms;
   --dur-fast: 180ms;
   --dur-base: 240ms;
-  --dur-route: 280ms;
-  --dur-ritual: 480ms;
-  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-route: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="light"] {
-  --bg-canvas: #F7F4EE;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #EFEAE0;
-  --border-gold: rgba(181, 146, 79, 0.32);
-  --border-subtle: rgba(30, 28, 24, 0.08);
-  --accent-gold: #BC964B;
-  --accent-gold-soft: rgba(188, 150, 75, 0.12);
-  --accent-gold-text: #FFFFFF;
-  --text-primary: #1E1C18;
-  --text-secondary: #6E675C;
-  --danger: #B93E3E;
-  --shadow-card: 0 6px 24px rgba(30, 28, 24, 0.06);
+  --bg-canvas: #F6F2EA;
+  --bg-surface: #FDFBF7;
+  --bg-elevated: #EFE9DF;
+  --border-subtle: rgba(31, 27, 22, 0.09);
+  --border-gold: rgba(140, 106, 36, 0.28);
+  /* Warm brushed gold tuned for readability on paper (not olive-brown) */
+  --accent-gold: #8E6822;
+  --accent-gold-fill: #9B742E;
+  --accent-gold-gradient: linear-gradient(155deg, #B89047 0%, #9B742E 100%);
+  --accent-gold-soft: rgba(155, 116, 46, 0.10);
+  --accent-gold-text: #FDFBF7;
+  --text-primary: #1F1B16;
+  --text-secondary: #5E554A;
+  --text-muted: #756B5E;
+  --danger: #B33A3A;
+  --shadow-card: 0 2px 12px rgba(31, 27, 22, 0.05);
 }
 
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html,
@@ -51,18 +68,23 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ui);
   direction: rtl;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  overflow-x: hidden;
-  transition: background-color 220ms var(--ease-out-expo),
-    color 220ms var(--ease-out-expo);
+  transition: background-color 220ms var(--ease-out),
+    color 220ms var(--ease-out);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 .pt-safe {
@@ -82,15 +104,48 @@ body {
   display: none;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-poetry {
+  font-family: var(--font-poetry);
+}
+
+/* Subtle Islamic star lattice — used strictly on HomeScreen */
+.persian-lattice {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M32 4L40 24L60 32L40 40L32 60L24 40L4 32L24 24L32 4Z' stroke='%23C9A45C' stroke-opacity='0.05' stroke-width='1'/%3E%3Ccircle cx='32' cy='32' r='4' stroke='%23C9A45C' stroke-opacity='0.04' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+[data-theme="light"] .persian-lattice {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M32 4L40 24L60 32L40 40L32 60L24 40L4 32L24 24L32 4Z' stroke='%238C6A24' stroke-opacity='0.06' stroke-width='1'/%3E%3Ccircle cx='32' cy='32' r='4' stroke='%238C6A24' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Nested radius math: outer 24px - 8px inset = 16px inner */
+.gold-double-frame {
+  position: relative;
+}
+
+.gold-double-frame::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--border-gold);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
 /* ===========================
    GPU-Only Motion Keyframes
-   (Strictly transform & opacity)
+   (No idle loops, no bounce)
    =========================== */
 
 @keyframes nabaatFadeUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -109,11 +164,126 @@ body {
   }
 }
 
-/* Authentic RTL Navigation: forward enters from left (-), back enters from right (+) */
+@keyframes nabaatTabFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nabaatTabFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Gentle GPU-only poem frame entrance (no heavy clip-path on budget Android) */
+@keyframes nabaatBookOpen {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* One-shot ink stroke draw for brass corner ornaments */
+@keyframes nabaatOrnamentDraw {
+  from {
+    stroke-dashoffset: 56;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Center-out hairline draw for diamond dividers */
+@keyframes nabaatDiamondRule {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* Top-down vertical brass bar draw for Inspiring Verse */
+@keyframes nabaatLineDraw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Subtle bookmark ribbon drop */
+@keyframes nabaatRibbonDrop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  45% {
+    transform: translate3d(0, 3px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* One-shot 180deg turn for redraw icon */
+@keyframes nabaatRefreshTurn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+/* Gentle settle when stepping A− / A+ font size (avoids jarring reflow jump) */
+@keyframes nabaatFontSettle {
+  from {
+    opacity: 0.78;
+    transform: scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Small vertical counter roll when bookmark count updates */
+@keyframes nabaatCounterRoll {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Authentic RTL navigation: forward enters from left (-), back enters from right (+) */
 @keyframes nabaatPageForward {
   from {
     opacity: 0;
-    transform: translate3d(-26px, 0, 0);
+    transform: translate3d(-20px, 0, 0);
   }
   to {
     opacity: 1;
@@ -124,7 +294,7 @@ body {
 @keyframes nabaatPageBack {
   from {
     opacity: 0;
-    transform: translate3d(26px, 0, 0);
+    transform: translate3d(20px, 0, 0);
   }
   to {
     opacity: 1;
@@ -133,80 +303,22 @@ body {
 }
 
 @keyframes nabaatPoemSwap {
-  0% {
+  from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.988);
+    transform: translate3d(0, 8px, 0);
   }
-  100% {
+  to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes nabaatGoldBloom {
-  0% {
-    opacity: 0;
-    transform: scale(0.65);
-  }
-  45% {
-    opacity: 0.9;
-    transform: scale(1.12);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.42);
-  }
-}
-
-@keyframes nabaatCardRitual {
+@keyframes nabaatCardPress {
   0% {
     transform: scale(1);
   }
-  30% {
-    transform: scale(0.978);
-  }
-  70% {
-    transform: scale(1.012);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes nabaatSheen {
-  0%,
-  68% {
-    transform: translate3d(-140%, 0, 0) skewX(-22deg);
-    opacity: 0;
-  }
-  76% {
-    opacity: 0.34;
-  }
-  96%,
-  100% {
-    transform: translate3d(240%, 0, 0) skewX(-22deg);
-    opacity: 0;
-  }
-}
-
-@keyframes nabaatBreath {
-  0%,
-  100% {
-    opacity: 0.72;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-}
-
-@keyframes nabaatPop {
-  0% {
-    transform: scale(0.84);
-  }
-  55% {
-    transform: scale(1.18);
+  40% {
+    transform: scale(0.985);
   }
   100% {
     transform: scale(1);
@@ -216,7 +328,7 @@ body {
 @keyframes nabaatScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.7);
+    transform: scale(0.9);
   }
   to {
     opacity: 1;
@@ -227,21 +339,43 @@ body {
 @keyframes nabaatToastIn {
   from {
     opacity: 0;
-    transform: translate3d(-50%, 14px, 0) scale(0.96);
+    transform: translate3d(-50%, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-@keyframes nabaatPulseSoft {
-  0%,
-  100% {
+/* Two-Page Open Divan Spread (strictly transform & opacity; blur is static) */
+@keyframes nabaatSpreadBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
-  50% {
-    opacity: 0.68;
+}
+
+@keyframes nabaatLeafOpenRight {
+  from {
+    opacity: 0.25;
+    transform: translate3d(-14px, 6px, 0) scaleX(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+}
+
+@keyframes nabaatLeafOpenLeft {
+  from {
+    opacity: 0.25;
+    transform: translate3d(14px, 6px, 0) scaleX(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1);
   }
 }
 
@@ -250,59 +384,287 @@ body {
    =========================== */
 
 .animate-enter {
-  animation: nabaatTabEnter var(--dur-base) var(--ease-out-expo) both;
+  animation: nabaatTabEnter var(--dur-base) var(--ease-out) both;
+}
+
+.animate-tab-left {
+  animation: nabaatTabFromLeft 200ms var(--ease-out) backwards;
+}
+
+.animate-tab-right {
+  animation: nabaatTabFromRight 200ms var(--ease-out) backwards;
+}
+
+.animate-book-open {
+  animation: nabaatBookOpen 340ms var(--ease-out) backwards;
+}
+
+.animate-ornament-draw {
+  animation: nabaatOrnamentDraw 340ms var(--ease-out) backwards;
+}
+
+.animate-diamond-rule {
+  transform-origin: center;
+  animation: nabaatDiamondRule 280ms var(--ease-out) backwards;
+}
+
+.animate-line-draw {
+  transform-origin: top;
+  animation: nabaatLineDraw 340ms var(--ease-out) backwards;
+}
+
+.animate-ribbon-drop {
+  animation: nabaatRibbonDrop 220ms var(--ease-out);
+}
+
+.animate-refresh-turn {
+  animation: nabaatRefreshTurn 280ms var(--ease-out);
+}
+
+.animate-font-settle {
+  animation: nabaatFontSettle 160ms var(--ease-out);
+}
+
+.animate-counter-roll {
+  animation: nabaatCounterRoll 200ms var(--ease-out) backwards;
+}
+
+/* Single-observer vertical brass bar draw coupled to parent RevealSection */
+.quote-bar-draw {
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 320ms var(--ease-out) 60ms;
+}
+
+.reveal-card.is-visible .quote-bar-draw {
+  transform: scaleY(1);
 }
 
 .animate-fade-up {
-  animation: nabaatFadeUp var(--dur-route) var(--ease-out-expo) both;
+  animation: nabaatFadeUp var(--dur-route) var(--ease-out) both;
 }
 
+/* `backwards` releases transform after transition so fixed descendants stay anchored */
 .animate-page-forward {
-  animation: nabaatPageForward var(--dur-route) var(--ease-out-expo) both;
+  animation: nabaatPageForward var(--dur-route) var(--ease-out) backwards;
 }
 
 .animate-page-back {
-  animation: nabaatPageBack var(--dur-route) var(--ease-out-expo) both;
+  animation: nabaatPageBack var(--dur-route) var(--ease-out) backwards;
 }
 
 .animate-poem-swap {
-  animation: nabaatPoemSwap 300ms var(--ease-out-expo) both;
+  animation: nabaatPoemSwap var(--dur-base) var(--ease-out) backwards;
 }
 
 .animate-fal-open {
-  animation: nabaatCardRitual var(--dur-ritual) var(--ease-out-expo);
-}
-
-.animate-gold-bloom {
-  animation: nabaatGoldBloom var(--dur-ritual) var(--ease-out-expo) forwards;
-}
-
-.animate-breath {
-  animation: nabaatBreath 4.2s ease-in-out infinite;
-}
-
-.animate-pop {
-  animation: nabaatPop 240ms var(--ease-spring-soft);
+  animation: nabaatCardPress 320ms var(--ease-out);
 }
 
 .animate-scale-in {
-  animation: nabaatScaleIn var(--dur-fast) var(--ease-spring-soft) both;
+  animation: nabaatScaleIn var(--dur-fast) var(--ease-out) both;
 }
 
 .animate-toast-in {
-  animation: nabaatToastIn 220ms var(--ease-out-expo) both;
+  animation: nabaatToastIn 200ms var(--ease-out) both;
 }
 
-.animate-pulse-soft {
-  animation: nabaatPulseSoft 1.2s ease-in-out infinite;
+.spread-backdrop {
+  background-color: rgba(19, 18, 16, 0.94);
+  animation: nabaatSpreadBackdropIn 200ms var(--ease-out) both;
 }
 
-/* One-shot scroll reveal state */
+[data-theme="light"] .spread-backdrop {
+  background-color: rgba(246, 242, 234, 0.95);
+}
+
+.spread-perspective {
+  perspective: 1400px;
+}
+
+.spread-book-committing {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  transition: border-color 220ms var(--ease-out),
+    background-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+
+.spread-leaf-open-right {
+  transform-origin: left center;
+  animation: nabaatLeafOpenRight 360ms var(--ease-out) backwards;
+}
+
+.spread-leaf-open-left {
+  transform-origin: right center;
+  animation: nabaatLeafOpenLeft 360ms var(--ease-out) backwards;
+}
+
+.spread-leaf-exit-unselected-right {
+  transform-origin: left center;
+  opacity: 0;
+  transform: translate3d(20px, 8px, 0) rotateY(16deg) scale(0.94);
+  transition: transform 320ms var(--ease-out), opacity 260ms var(--ease-out);
+  pointer-events: none;
+}
+
+.spread-leaf-exit-unselected-left {
+  transform-origin: right center;
+  opacity: 0;
+  transform: translate3d(-20px, 8px, 0) rotateY(-16deg) scale(0.94);
+  transition: transform 320ms var(--ease-out), opacity 260ms var(--ease-out);
+  pointer-events: none;
+}
+
+.spread-leaf-exit-selected-right {
+  z-index: 15;
+  transform-origin: left center;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px -16px rgba(31, 27, 22, 0.24);
+  opacity: 0;
+  transform: translate3d(-25%, -4px, 0) scale(1.1);
+  transition: transform 420ms cubic-bezier(0.18, 0.9, 0.28, 1),
+    opacity 180ms var(--ease-out) 240ms,
+    box-shadow 320ms var(--ease-out);
+  pointer-events: none;
+}
+
+.spread-leaf-exit-selected-left {
+  z-index: 15;
+  transform-origin: right center;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px -16px rgba(31, 27, 22, 0.24);
+  opacity: 0;
+  transform: translate3d(25%, -4px, 0) scale(1.1);
+  transition: transform 420ms cubic-bezier(0.18, 0.9, 0.28, 1),
+    opacity 180ms var(--ease-out) 240ms,
+    box-shadow 320ms var(--ease-out);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .spread-leaf-exit-selected-right,
+[data-theme="dark"] .spread-leaf-exit-selected-left {
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
+}
+
+/* Soft paper veil gently smoothing the lifted leaf into the sharp poem */
+.spread-paper-veil {
+  background-color: var(--bg-surface);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out) 60ms;
+}
+
+.spread-leaf-exit-selected-right .spread-paper-veil,
+.spread-leaf-exit-selected-left .spread-paper-veil {
+  opacity: 0.72;
+}
+
+/* Seamless arrival of GhazalReaderScreen after choosing a spread page */
+@keyframes nabaatPaperUnfoldIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(1.016);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-page-unfold {
+  animation: nabaatPaperUnfoldIn 300ms var(--ease-out) backwards;
+}
+
+/* Central vertical binding spine/gutter for the two-page book spread */
+.spread-spine {
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.24) 44%,
+    rgba(0, 0, 0, 0.42) 50%,
+    rgba(0, 0, 0, 0.24) 56%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+[data-theme="light"] .spread-spine {
+  background: linear-gradient(
+    to right,
+    rgba(31, 27, 22, 0) 0%,
+    rgba(31, 27, 22, 0.08) 44%,
+    rgba(31, 27, 22, 0.16) 50%,
+    rgba(31, 27, 22, 0.08) 56%,
+    rgba(31, 27, 22, 0) 100%
+  );
+}
+
+@keyframes nabaatPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-popover-in {
+  transform-origin: top left;
+  animation: nabaatPopoverIn 180ms var(--ease-out) both;
+}
+
+.floating-control {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.2), 0 2px 6px -1px rgba(0, 0, 0, 0.08);
+  transition: transform var(--dur-micro) var(--ease-out),
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+[data-theme="light"] .floating-control {
+  box-shadow: 0 8px 22px -6px rgba(31, 27, 22, 0.12), 0 2px 6px -1px rgba(31, 27, 22, 0.06);
+}
+
+.floating-header-fade {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg-canvas) 94%, transparent) 0%,
+    color-mix(in srgb, var(--bg-canvas) 72%, transparent) 60%,
+    transparent 100%
+  );
+  transition: opacity 220ms var(--ease-out);
+}
+.spread-blurred-poetry {
+  filter: blur(5.5px);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 84%,
+    transparent 100%
+  );
+}
+
+/* One-shot scroll reveal */
 .reveal-card {
   opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition: opacity 280ms var(--ease-out-expo),
-    transform 280ms var(--ease-out-expo);
+  transform: translate3d(0, 10px, 0);
+  transition: opacity var(--dur-route) var(--ease-out),
+    transform var(--dur-route) var(--ease-out);
 }
 
 .reveal-card.is-visible {
@@ -310,89 +672,145 @@ body {
   transform: translate3d(0, 0, 0);
 }
 
-/* Smooth removal transition for unbookmarking rows */
+/* Smooth removal for unbookmarking */
 .row-removing {
   opacity: 0;
-  transform: translate3d(24px, 0, 0) scale(0.97);
-  transition: opacity 200ms var(--ease-out-expo),
-    transform 200ms var(--ease-out-expo);
+  transform: translate3d(20px, 0, 0);
+  transition: opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   pointer-events: none;
 }
 
-/* Surface & Button Primitives */
+/* Surface & Control Primitives */
+.paper-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  transition: background-color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
+}
+
 .gold-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-card);
-  transition: background-color 220ms var(--ease-out-expo),
-    border-color 220ms var(--ease-out-expo);
+  transition: background-color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
 }
 
-.gold-btn {
+@keyframes nabaatPillGlint {
+  0%,
+  72% {
+    transform: translate3d(-150%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.26;
+  }
+  96%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.fal-pill-btn {
   position: relative;
   overflow: hidden;
+  border-radius: 9999px;
   background: linear-gradient(
-    135deg,
-    var(--accent-gold) 0%,
-    color-mix(in srgb, var(--accent-gold) 88%, #000) 100%
+    180deg,
+    color-mix(in srgb, var(--accent-gold-fill) 90%, #fff) 0%,
+    var(--accent-gold-fill) 100%
   );
   color: var(--accent-gold-text);
-  transition: transform var(--dur-micro) var(--ease-out-expo),
-    opacity var(--dur-micro) ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 18px rgba(31, 27, 22, 0.14);
+  transition: transform var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.gold-btn:active {
-  transform: scale(0.97);
+[data-theme="dark"] .fal-pill-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
-.gold-btn-sheen::after {
+.fal-pill-btn::after {
   content: "";
   position: absolute;
   inset: 0;
+  width: 45%;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0.55) 50%,
     transparent 100%
   );
   pointer-events: none;
-  animation: nabaatSheen 5.2s var(--ease-out-expo) infinite;
+  animation: nabaatPillGlint 6s var(--ease-out) infinite;
+}
+
+@media (hover: hover) {
+  .fal-pill-btn:hover:not(:disabled) {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.fal-pill-btn:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+.gold-btn {
+  background: var(--accent-gold-gradient);
+  color: var(--accent-gold-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform var(--dur-micro) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
+}
+
+.gold-btn:active {
+  transform: scale(0.98);
 }
 
 .gold-btn-outline {
   background-color: transparent;
   border: 1px solid var(--border-gold);
   color: var(--accent-gold);
-  transition: background-color var(--dur-micro) ease,
-    transform var(--dur-micro) var(--ease-out-expo);
+  transition: background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
 }
 
 .gold-btn-outline:active {
   background-color: var(--accent-gold-soft);
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .tap-press {
-  transition: transform var(--dur-micro) var(--ease-out-expo),
-    background-color var(--dur-fast) ease,
-    color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease;
+  transition: transform var(--dur-micro) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .tap-press:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .search-shell {
-  transition: border-color var(--dur-fast) var(--ease-out-expo),
-    background-color 220ms var(--ease-out-expo);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color 220ms var(--ease-out);
 }
 
 .search-shell:focus-within {
   border-color: var(--accent-gold);
 }
 
-/* Reduced Motion Accessibility */
+.search-shell input:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -403,12 +821,32 @@ body {
     scroll-behavior: auto !important;
   }
 
-  .gold-btn-sheen::after {
+  .fal-pill-btn::after {
     display: none !important;
   }
 
   .reveal-card {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .quote-bar-draw {
+    transform: scaleY(1) !important;
+  }
+
+  .spread-leaf-exit-unselected-right,
+  .spread-leaf-exit-unselected-left,
+  .spread-leaf-exit-selected-right,
+  .spread-leaf-exit-selected-left {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .animate-page-unfold {
+    animation-duration: 0.01ms !important;
+  }
+
+  .animate-popover-in {
+    animation-duration: 0.01ms !important;
   }
 }

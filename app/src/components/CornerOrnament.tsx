@@ -3,6 +3,7 @@ import React from "react";
 interface CornerOrnamentProps {
   position: "top-right" | "top-left" | "bottom-right" | "bottom-left";
   size?: number;
+  animate?: boolean;
 }
 
 const TRANSFORMS: Record<CornerOrnamentProps["position"], string> = {
@@ -22,6 +23,7 @@ const POS_CLASS: Record<CornerOrnamentProps["position"], string> = {
 export const CornerOrnament: React.FC<CornerOrnamentProps> = ({
   position,
   size = 22,
+  animate = false,
 }) => (
   <svg
     width={size}
@@ -38,6 +40,8 @@ export const CornerOrnament: React.FC<CornerOrnamentProps> = ({
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="square"
+        className={animate ? "animate-ornament-draw" : undefined}
+        style={animate ? { strokeDasharray: 54 } : undefined}
       />
       <path
         d="M9 21V9H21"
@@ -45,6 +49,10 @@ export const CornerOrnament: React.FC<CornerOrnamentProps> = ({
         strokeWidth="1.1"
         strokeLinecap="square"
         opacity="0.7"
+        className={animate ? "animate-ornament-draw" : undefined}
+        style={
+          animate ? { strokeDasharray: 28, animationDelay: "70ms" } : undefined
+        }
       />
       <rect
         x="2.2"
@@ -53,6 +61,8 @@ export const CornerOrnament: React.FC<CornerOrnamentProps> = ({
         height="3.6"
         transform="rotate(45 4 4)"
         fill="currentColor"
+        className={animate ? "animate-scale-in" : undefined}
+        style={animate ? { animationDelay: "90ms" } : undefined}
       />
     </g>
   </svg>

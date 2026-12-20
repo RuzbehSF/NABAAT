@@ -6,26 +6,47 @@ import android.os.Bundle
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 
 class MainActivity : TauriActivity() {
+  private var appWebView: WebView? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     applySystemBarAppearance(isDark = true)
+
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val wv = appWebView
+        if (wv == null) {
+          finish()
+          return
+        }
+        wv.evaluateJavascript(
+          "(function(){ return typeof window.__nabaatBack === 'function' ? Boolean(window.__nabaatBack()) : false; })()"
+        ) { result ->
+          if (result != "true") {
+            finish()
+          }
+        }
+      }
+    })
   }
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    appWebView = webView
     webView.addJavascriptInterface(NabaatBridge(), "NabaatAndroid")
   }
 
   private fun applySystemBarAppearance(isDark: Boolean) {
     runOnUiThread {
-      val barColor = if (isDark) Color.parseColor("#0E0E11") else Color.parseColor("#F7F4EE")
+      val barColor = if (isDark) Color.parseColor("#131210") else Color.parseColor("#F6F2EA")
       @Suppress("DEPRECATION")
       window.statusBarColor = barColor
       @Suppress("DEPRECATION")

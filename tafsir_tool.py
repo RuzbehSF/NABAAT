@@ -369,7 +369,6 @@ def cmd_finalize(args: argparse.Namespace) -> int:
                 "id": row["id"],
                 "url": row["url"],
                 "title": row["title"],
-                "metre": row["metre"],
                 "rhyme": row["rhyme"],
                 "tafsir_source": row["tafsir_source"],
                 "verses": verses,

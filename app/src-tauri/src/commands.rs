@@ -2,15 +2,36 @@ use std::sync::Mutex;
 
 use tauri::State;
 
-use crate::db::{DbState, GhazalDetail, GhazalSummary, HistoryEntry, UserPreferences};
+use crate::db::{
+    DbState, FalEntropy, FalSpread, GhazalDetail, GhazalSummary, HistoryEntry, UserPreferences,
+};
 
 #[tauri::command]
 pub fn get_random_fal(
     state: State<'_, Mutex<DbState>>,
     record_history: bool,
+    entropy: Option<FalEntropy>,
 ) -> Result<GhazalDetail, String> {
     let db = state.lock().map_err(|_| "database lock poisoned".to_string())?;
-    db.get_random_fal(record_history)
+    db.get_random_fal(record_history, entropy.as_ref())
+}
+
+#[tauri::command]
+pub fn open_fal_spread(
+    state: State<'_, Mutex<DbState>>,
+    entropy: Option<FalEntropy>,
+) -> Result<FalSpread, String> {
+    let db = state.lock().map_err(|_| "database lock poisoned".to_string())?;
+    db.open_fal_spread(entropy.as_ref())
+}
+
+#[tauri::command]
+pub fn commit_fal_choice(
+    state: State<'_, Mutex<DbState>>,
+    chosen_id: u32,
+) -> Result<GhazalDetail, String> {
+    let db = state.lock().map_err(|_| "database lock poisoned".to_string())?;
+    db.commit_fal_choice(chosen_id)
 }
 
 #[tauri::command]

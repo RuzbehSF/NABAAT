@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  FalEntropy,
+  FalSpread,
   GhazalDetail,
   GhazalSummary,
   HistoryEntry,
@@ -7,8 +9,19 @@ import type {
 } from "./types";
 
 export const api = {
-  getRandomFal: (recordHistory = true) =>
-    invoke<GhazalDetail>("get_random_fal", { recordHistory }),
+  getRandomFal: (recordHistory = true, entropy?: FalEntropy) =>
+    invoke<GhazalDetail>("get_random_fal", {
+      recordHistory,
+      entropy: entropy ?? null,
+    }),
+
+  openFalSpread: (entropy?: FalEntropy) =>
+    invoke<FalSpread>("open_fal_spread", {
+      entropy: entropy ?? null,
+    }),
+
+  commitFalChoice: (chosenId: number) =>
+    invoke<GhazalDetail>("commit_fal_choice", { chosenId }),
 
   getDailyGhazal: (daySeed: number) =>
     invoke<GhazalSummary>("get_daily_ghazal", { daySeed }),

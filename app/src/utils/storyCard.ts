@@ -11,7 +11,7 @@ function wrapRtlText(
   text: string,
   maxWidth: number
 ): string[] {
-  const words = text.trim().split(/\s+/);
+  const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let current = "";
   for (const word of words) {
@@ -41,17 +41,48 @@ function drawCorner(
   ctx.strokeStyle = color;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(0, 62);
+  ctx.moveTo(0, 56);
   ctx.lineTo(0, 0);
-  ctx.lineTo(62, 0);
+  ctx.lineTo(56, 0);
   ctx.stroke();
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(14, 42);
+  ctx.moveTo(14, 38);
   ctx.lineTo(14, 14);
-  ctx.lineTo(42, 14);
+  ctx.lineTo(38, 14);
   ctx.stroke();
   ctx.restore();
+}
+
+function fitTextBlock(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxHeight: number,
+  initialSize: number,
+  minSize: number
+): { lines: string[]; fontSize: number; lineHeight: number } {
+  for (let size = initialSize; size >= minSize; size -= 2) {
+    ctx.font = `400 ${size}px "Estedad", sans-serif`;
+    const lines = wrapRtlText(ctx, text, maxWidth);
+    const lineHeight = Math.round(size * 1.78);
+    if (lines.length * lineHeight <= maxHeight) {
+      return { lines, fontSize: size, lineHeight };
+    }
+  }
+  // Safe fallback: truncate on word boundary with ellipsis so text never collides with footer
+  const fontSize = minSize;
+  const lineHeight = Math.round(fontSize * 1.78);
+  ctx.font = `400 ${fontSize}px "Estedad", sans-serif`;
+  const maxLines = Math.max(1, Math.floor(maxHeight / lineHeight));
+  const lines = wrapRtlText(ctx, text, maxWidth);
+  if (lines.length > maxLines) {
+    const trimmed = lines.slice(0, maxLines);
+    const last = trimmed[trimmed.length - 1];
+    trimmed[trimmed.length - 1] = `${last.replace(/[\s،.]+$/, "")}…`;
+    return { lines: trimmed, fontSize, lineHeight };
+  }
+  return { lines, fontSize, lineHeight };
 }
 
 export async function renderStoryCardBlob(
@@ -71,44 +102,28 @@ export async function renderStoryCardBlob(
   if (!ctx) throw new Error("Canvas context unavailable");
 
   const isDark = theme === "dark";
-  const bg = isDark ? "#0E0E11" : "#F7F4EE";
-  const surface = isDark ? "#17171B" : "#FFFFFF";
-  const gold = isDark ? "#C9A45C" : "#BC964B";
+  // Matches warm charcoal / aged cotton paper palette with AA+ antique brass
+  const bg = isDark ? "#131210" : "#F6F2EA";
+  const surface = isDark ? "#1A1815" : "#FDFBF7";
+  const gold = isDark ? "#C9A45C" : "#866520";
   const borderGold = isDark
-    ? "rgba(208, 173, 107, 0.36)"
-    : "rgba(181, 146, 79, 0.42)";
-  const textPrimary = isDark ? "#F2EFE9" : "#1E1C18";
-  const textSecondary = isDark ? "#A19B90" : "#6E675C";
+    ? "rgba(201, 164, 92, 0.34)"
+    : "rgba(140, 106, 36, 0.34)";
+  const textPrimary = isDark ? "#F1ECE2" : "#1F1B16";
+  const textSecondary = isDark ? "#ABA498" : "#5E554A";
 
-  // Background
+  // Clean flat paper/charcoal background (no radial glow slop)
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle ambient glow
-  const grad = ctx.createRadialGradient(
-    width / 2,
-    height * 0.38,
-    40,
-    width / 2,
-    height * 0.38,
-    680
-  );
-  grad.addColorStop(
-    0,
-    isDark ? "rgba(201, 164, 92, 0.10)" : "rgba(188, 150, 75, 0.10)"
-  );
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
   // Outer double frame
   ctx.strokeStyle = borderGold;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.strokeRect(56, 56, width - 112, height - 112);
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(74, 74, width - 148, height - 148);
+  ctx.strokeRect(76, 76, width - 152, height - 152);
 
-  // 4 Persian corner ornaments
+  // 4 restrained Persian corner ornaments
   drawCorner(ctx, 56, 56, 1, 1, gold);
   drawCorner(ctx, width - 56, 56, -1, 1, gold);
   drawCorner(ctx, 56, height - 56, 1, -1, gold);
@@ -118,11 +133,11 @@ export async function renderStoryCardBlob(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Nabaat logo mark above title
+  // Nabaat logo mark
   ctx.save();
-  const logoSize = 112;
+  const logoSize = 104;
   const logoScale = logoSize / 1000;
-  ctx.translate(width / 2 - logoSize / 2, 118);
+  ctx.translate(width / 2 - logoSize / 2, 128);
   ctx.scale(logoScale, logoScale);
   ctx.fillStyle = gold;
   ctx.fill(new Path2D(NABAAT_STAR_PATH));
@@ -130,49 +145,32 @@ export async function renderStoryCardBlob(
   ctx.fill(new Path2D(NABAAT_BOOK_PATH));
   ctx.restore();
 
-  // Top label
+  // Brand + ghazal meta
   ctx.fillStyle = gold;
-  ctx.font = '600 44px "Vazirmatn", sans-serif';
-  ctx.fillText("نبات • فال حافظ", width / 2, 272);
+  ctx.font = '600 42px "Estedad", sans-serif';
+  ctx.fillText("نبات", width / 2, 276);
 
   ctx.fillStyle = textSecondary;
-  ctx.font = '500 32px "Vazirmatn", sans-serif';
-  ctx.fillText(`غزل ${toPersianDigits(ghazal.id)}`, width / 2, 326);
+  ctx.font = '400 32px "Estedad", sans-serif';
+  ctx.fillText(`غزل ${toPersianDigits(ghazal.id)} از دیوان حافظ`, width / 2, 334);
 
-  // Divider line with diamond
+  // Signature diamond rule
   ctx.strokeStyle = borderGold;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(310, 382);
-  ctx.lineTo(510, 382);
-  ctx.moveTo(570, 382);
-  ctx.lineTo(770, 382);
+  ctx.moveTo(320, 396);
+  ctx.lineTo(510, 396);
+  ctx.moveTo(570, 396);
+  ctx.lineTo(760, 396);
   ctx.stroke();
   ctx.fillStyle = gold;
   ctx.save();
-  ctx.translate(width / 2, 382);
+  ctx.translate(width / 2, 396);
   ctx.rotate(Math.PI / 4);
   ctx.fillRect(-7, -7, 14, 14);
   ctx.restore();
 
-  // Inspiring verse quote card
-  const cardX = 110;
-  const cardW = width - 220;
-  const cardY = 470;
-  const cardH = 420;
-
-  ctx.fillStyle = surface;
-  ctx.strokeStyle = borderGold;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, 28);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = gold;
-  ctx.font = '500 28px "Vazirmatn", sans-serif';
-  ctx.fillText("بیت الهام‌بخش", width / 2, cardY + 72);
-
+  // Dynamic-height inspiring verse card
   const rawVerse =
     ghazal.inspiring_verse ||
     (ghazal.verses[0]
@@ -180,48 +178,85 @@ export async function renderStoryCardBlob(
       : ghazal.title);
   const [m1, m2] = rawVerse.split("/").map((s) => s.trim());
 
-  ctx.fillStyle = textPrimary;
-  ctx.font = '700 42px "Vazirmatn", sans-serif';
-  const m1Lines = wrapRtlText(ctx, m1 || "", cardW - 90);
-  const m2Lines = m2 ? wrapRtlText(ctx, m2, cardW - 90) : [];
-  const verseLines = [...m1Lines, ...(m2Lines.length ? [""] : []), ...m2Lines];
+  const cardX = 112;
+  const cardW = width - 224;
+  const cardY = 468;
 
-  let vy = cardY + 235 - ((verseLines.length - 1) * 32);
-  for (const line of verseLines) {
-    if (line === "") {
-      vy += 26;
-    } else {
+  ctx.font = '600 46px "Noto Naskh Arabic", "Estedad", serif';
+  const m1Lines = wrapRtlText(ctx, m1 || "", cardW - 104);
+  const m2Lines = m2 ? wrapRtlText(ctx, m2, cardW - 104) : [];
+  const verseLineHeight = 82;
+  const hemistichGap = 32;
+  const totalTextHeight =
+    (m1Lines.length + m2Lines.length) * verseLineHeight +
+    (m2Lines.length ? hemistichGap : 0);
+  const cardH = Math.max(360, 148 + totalTextHeight + 76);
+
+  ctx.fillStyle = surface;
+  ctx.strokeStyle = borderGold;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = gold;
+  ctx.font = '500 28px "Estedad", sans-serif';
+  ctx.fillText("بیت الهام‌بخش", width / 2, cardY + 72);
+
+  ctx.fillStyle = textPrimary;
+  ctx.font = '600 46px "Noto Naskh Arabic", "Estedad", serif';
+  let vy = cardY + 148 + verseLineHeight / 2;
+  for (const line of m1Lines) {
+    ctx.fillText(line, width / 2, vy);
+    vy += verseLineHeight;
+  }
+  if (m2Lines.length) {
+    vy += hemistichGap;
+    for (const line of m2Lines) {
       ctx.fillText(line, width / 2, vy);
-      vy += 64;
+      vy += verseLineHeight;
     }
   }
 
-  // Final result section
+  // Final result section — dynamically scaled so text never gets cut mid-sentence
+  const resultTitleY = cardY + cardH + 108;
   ctx.fillStyle = gold;
-  ctx.font = '600 34px "Vazirmatn", sans-serif';
-  ctx.fillText("نتیجه نهایی فال", width / 2, 1020);
+  ctx.font = '600 34px "Estedad", sans-serif';
+  ctx.fillText("نتیجه نهایی فال", width / 2, resultTitleY);
+
+  const footerLineY = 1720;
+  const resultStartY = resultTitleY + 84;
+  const maxResultHeight = Math.max(220, footerLineY - 72 - resultStartY);
+  const resultText = ghazal.final_result || ghazal.tafsir_summary || "";
+  const fitted = fitTextBlock(
+    ctx,
+    resultText,
+    width - 236,
+    maxResultHeight,
+    38,
+    28
+  );
 
   ctx.fillStyle = textPrimary;
-  ctx.font = '400 38px "Vazirmatn", sans-serif';
-  const resultText = ghazal.final_result || ghazal.tafsir_summary || "";
-  const resultLines = wrapRtlText(ctx, resultText, width - 230).slice(0, 8);
-  let ry = 1120;
-  for (const line of resultLines) {
+  ctx.font = `400 ${fitted.fontSize}px "Estedad", sans-serif`;
+  let ry = resultStartY;
+  for (const line of fitted.lines) {
     ctx.fillText(line, width / 2, ry);
-    ry += 68;
+    ry += fitted.lineHeight;
   }
 
   // Footer
   ctx.strokeStyle = borderGold;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(390, 1735);
-  ctx.lineTo(690, 1735);
+  ctx.moveTo(400, footerLineY);
+  ctx.lineTo(680, footerLineY);
   ctx.stroke();
 
   ctx.fillStyle = textSecondary;
-  ctx.font = '500 28px "Vazirmatn", sans-serif';
-  ctx.fillText("نبات • دیوان حافظ", width / 2, 1785);
+  ctx.font = '500 28px "Estedad", sans-serif';
+  ctx.fillText("نبات", width / 2, footerLineY + 56);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
