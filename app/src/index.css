@@ -1,0 +1,414 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #0E0E11;
+  --bg-surface: #17171B;
+  --bg-elevated: #202026;
+  --border-gold: rgba(208, 173, 107, 0.28);
+  --border-subtle: rgba(242, 239, 233, 0.08);
+  --accent-gold: #C9A45C;
+  --accent-gold-soft: rgba(201, 164, 92, 0.14);
+  --accent-gold-text: #14120E;
+  --text-primary: #F2EFE9;
+  --text-secondary: #A19B90;
+  --danger: #D96B6B;
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+
+  /* Unified Motion Tokens */
+  --dur-micro: 140ms;
+  --dur-fast: 180ms;
+  --dur-base: 240ms;
+  --dur-route: 280ms;
+  --dur-ritual: 480ms;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="light"] {
+  --bg-canvas: #F7F4EE;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EFEAE0;
+  --border-gold: rgba(181, 146, 79, 0.32);
+  --border-subtle: rgba(30, 28, 24, 0.08);
+  --accent-gold: #BC964B;
+  --accent-gold-soft: rgba(188, 150, 75, 0.12);
+  --accent-gold-text: #FFFFFF;
+  --text-primary: #1E1C18;
+  --text-secondary: #6E675C;
+  --danger: #B93E3E;
+  --shadow-card: 0 6px 24px rgba(30, 28, 24, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  direction: rtl;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  overflow-x: hidden;
+  transition: background-color 220ms var(--ease-out-expo),
+    color 220ms var(--ease-out-expo);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ===========================
+   GPU-Only Motion Keyframes
+   (Strictly transform & opacity)
+   =========================== */
+
+@keyframes nabaatFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nabaatTabEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Authentic RTL Navigation: forward enters from left (-), back enters from right (+) */
+@keyframes nabaatPageForward {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nabaatPageBack {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nabaatPoemSwap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes nabaatGoldBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes nabaatCardRitual {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.978);
+  }
+  70% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nabaatSheen {
+  0%,
+  68% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  76% {
+    opacity: 0.34;
+  }
+  96%,
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes nabaatBreath {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes nabaatPop {
+  0% {
+    transform: scale(0.84);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nabaatScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nabaatToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+@keyframes nabaatPulseSoft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+/* ===========================
+   Reusable Motion Classes
+   =========================== */
+
+.animate-enter {
+  animation: nabaatTabEnter var(--dur-base) var(--ease-out-expo) both;
+}
+
+.animate-fade-up {
+  animation: nabaatFadeUp var(--dur-route) var(--ease-out-expo) both;
+}
+
+.animate-page-forward {
+  animation: nabaatPageForward var(--dur-route) var(--ease-out-expo) both;
+}
+
+.animate-page-back {
+  animation: nabaatPageBack var(--dur-route) var(--ease-out-expo) both;
+}
+
+.animate-poem-swap {
+  animation: nabaatPoemSwap 300ms var(--ease-out-expo) both;
+}
+
+.animate-fal-open {
+  animation: nabaatCardRitual var(--dur-ritual) var(--ease-out-expo);
+}
+
+.animate-gold-bloom {
+  animation: nabaatGoldBloom var(--dur-ritual) var(--ease-out-expo) forwards;
+}
+
+.animate-breath {
+  animation: nabaatBreath 4.2s ease-in-out infinite;
+}
+
+.animate-pop {
+  animation: nabaatPop 240ms var(--ease-spring-soft);
+}
+
+.animate-scale-in {
+  animation: nabaatScaleIn var(--dur-fast) var(--ease-spring-soft) both;
+}
+
+.animate-toast-in {
+  animation: nabaatToastIn 220ms var(--ease-out-expo) both;
+}
+
+.animate-pulse-soft {
+  animation: nabaatPulseSoft 1.2s ease-in-out infinite;
+}
+
+/* One-shot scroll reveal state */
+.reveal-card {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 280ms var(--ease-out-expo),
+    transform 280ms var(--ease-out-expo);
+}
+
+.reveal-card.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Smooth removal transition for unbookmarking rows */
+.row-removing {
+  opacity: 0;
+  transform: translate3d(24px, 0, 0) scale(0.97);
+  transition: opacity 200ms var(--ease-out-expo),
+    transform 200ms var(--ease-out-expo);
+  pointer-events: none;
+}
+
+/* Surface & Button Primitives */
+.gold-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-card);
+  transition: background-color 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo);
+}
+
+.gold-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--accent-gold) 0%,
+    color-mix(in srgb, var(--accent-gold) 88%, #000) 100%
+  );
+  color: var(--accent-gold-text);
+  transition: transform var(--dur-micro) var(--ease-out-expo),
+    opacity var(--dur-micro) ease;
+}
+
+.gold-btn:active {
+  transform: scale(0.97);
+}
+
+.gold-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: nabaatSheen 5.2s var(--ease-out-expo) infinite;
+}
+
+.gold-btn-outline {
+  background-color: transparent;
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  transition: background-color var(--dur-micro) ease,
+    transform var(--dur-micro) var(--ease-out-expo);
+}
+
+.gold-btn-outline:active {
+  background-color: var(--accent-gold-soft);
+  transform: scale(0.97);
+}
+
+.tap-press {
+  transition: transform var(--dur-micro) var(--ease-out-expo),
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.tap-press:active {
+  transform: scale(0.97);
+}
+
+.search-shell {
+  transition: border-color var(--dur-fast) var(--ease-out-expo),
+    background-color 220ms var(--ease-out-expo);
+}
+
+.search-shell:focus-within {
+  border-color: var(--accent-gold);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .gold-btn-sheen::after {
+    display: none !important;
+  }
+
+  .reveal-card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
