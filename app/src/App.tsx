@@ -73,6 +73,7 @@ export const App: React.FC = () => {
   );
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spreadCommitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastBackPressRef = useRef(0);
   const routeRef = useRef<AppRoute>(INITIAL_ROUTE);
   const navSeqRef = useRef(0);
 
@@ -160,6 +161,49 @@ export const App: React.FC = () => {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  // Wire native Android Back button callback (double-back to exit from Home)
+  useEffect(() => {
+    window.__nabaatBack = () => {
+      const current = routeRef.current;
+      if (current.screen === "spread") {
+        handleCloseSpread();
+        return true;
+      }
+      if (current.screen === "tafsir" || current.screen === "ghazal") {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else if (current.screen === "tafsir") {
+          setNavDir("back");
+          setRoute({
+            screen: "ghazal",
+            ghazalId: current.ghazal.id,
+            fromTab: current.fromTab,
+          });
+        } else {
+          setNavDir("back");
+          setRoute({ screen: "tab", tab: current.fromTab });
+        }
+        return true;
+      }
+      if (current.tab !== "home") {
+        setNavDir("tab-right");
+        window.history.replaceState(INITIAL_ROUTE, "");
+        setRoute(INITIAL_ROUTE);
+        return true;
+      }
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        return false;
+      }
+      lastBackPressRef.current = now;
+      showToast("برای خروج دوباره بازگشت را بزنید");
+      return true;
+    };
+    return () => {
+      delete window.__nabaatBack;
+    };
+  }, [showToast]);
 
   const pushRoute = useCallback((next: AppRoute, dir: NavDirection) => {
     setNavDir(dir);

@@ -52,8 +52,23 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button,
+a {
+  touch-action: manipulation;
 }
 
 *::-webkit-scrollbar {
@@ -69,6 +84,7 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-ui);

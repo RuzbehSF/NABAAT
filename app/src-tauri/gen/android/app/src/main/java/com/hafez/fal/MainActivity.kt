@@ -41,6 +41,18 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     appWebView = webView
+
+    // Native app hardening: no pinch-zoom, no text autosizing, no browser bounce/scrollbars
+    webView.settings.apply {
+      setSupportZoom(false)
+      builtInZoomControls = false
+      displayZoomControls = false
+      textZoom = 100
+    }
+    webView.overScrollMode = WebView.OVER_SCROLL_NEVER
+    webView.isVerticalScrollBarEnabled = false
+    webView.isHorizontalScrollBarEnabled = false
+
     webView.addJavascriptInterface(NabaatBridge(), "NabaatAndroid")
   }
 
@@ -65,9 +77,8 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
-    fun shareImage(base64Png: String, fileName: String, title: String): Boolean {
+    fun shareImage(base64Png: String, @Suppress("UNUSED_PARAMETER") fileName: String, title: String): Boolean {
       return try {
-        val safeName = File(fileName).name.ifBlank { "nabat-story.png" }
         val cleanBase64 = base64Png.substringAfter("base64,", base64Png)
         val bytes = Base64.decode(cleanBase64, Base64.DEFAULT)
 
@@ -75,7 +86,11 @@ class MainActivity : TauriActivity() {
         if (!sharedDir.exists()) {
           sharedDir.mkdirs()
         }
-        val outFile = File(sharedDir, safeName)
+        // Keep cache bounded by reusing a single file name
+        sharedDir.listFiles()?.forEach { f ->
+          if (f.name.startsWith("nabat-story")) f.delete()
+        }
+        val outFile = File(sharedDir, "nabat-story.png")
         outFile.writeBytes(bytes)
 
         val uri = FileProvider.getUriForFile(

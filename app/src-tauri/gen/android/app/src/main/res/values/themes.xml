@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme (warm alabaster matches canvas to prevent launch flash). -->
     <style name="Theme.hafez_fal" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <item name="android:windowBackground">#F6F2EA</item>
+        <item name="android:colorBackground">#F6F2EA</item>
     </style>
 </resources>
