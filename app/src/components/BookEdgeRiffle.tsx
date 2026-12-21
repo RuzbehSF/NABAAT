@@ -326,10 +326,6 @@ export const BookEdgeRiffle: React.FC<BookEdgeRiffleProps> = ({
           }}
         />
       </div>
-
-      <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>
-        یا انگشت را روی لبهٔ برگه‌ها بکشید و رها کنید
-      </p>
     </div>
   );
 };

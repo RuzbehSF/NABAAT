@@ -397,10 +397,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             </button>
 
-            <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>
-              ضربه یا نگه داشتن برای نیت
-            </p>
-
             <BookEdgeRiffle
               disabled={isOpening}
               onRelease={(entropy) => void triggerFal(entropy)}
